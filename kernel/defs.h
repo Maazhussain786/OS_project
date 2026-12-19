@@ -101,6 +101,13 @@ int             kwait(uint64);
 void            wakeup(void*);
 void            yield(void);
 int             tick_slice(void);
+int             kgetqueue(int);
+
+// schedtrace.c
+void            schedtrace_init(void);
+void            schedtrace_record(int, int, int);
+int             schedtrace_control(int);
+int             schedtrace_read(uint64, int);
 int             either_copyout(int user_dst, uint64 dst, void *src, uint64 len);
 int             either_copyin(void *dst, int user_src, uint64 src, uint64 len);
 void            procdump(void);

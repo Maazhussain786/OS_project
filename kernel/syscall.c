@@ -103,6 +103,9 @@ extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
+extern uint64 sys_getqueue(void);
+extern uint64 sys_schedtrace(void);
+extern uint64 sys_getschedtrace(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -130,6 +133,9 @@ static uint64 (*syscalls[])(void) = {
   [SYS_mkdir]   = sys_mkdir,
   [SYS_close]   = sys_close,
   [SYS_sync]    = sys_sync,
+  [SYS_getqueue] = sys_getqueue,
+  [SYS_schedtrace] = sys_schedtrace,
+  [SYS_getschedtrace] = sys_getschedtrace,
   // clang-format on
 };
 

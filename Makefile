@@ -13,6 +13,7 @@ OBJS = \
   $K/main.o \
   $K/vm.o \
   $K/proc.o \
+  $K/schedtrace.o \
   $K/swtch.o \
   $K/trampoline.o \
   $K/trap.o \
@@ -151,6 +152,10 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_queue\
+	$U/_cpubound\
+	$U/_sleeper\
+	$U/_mixtest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

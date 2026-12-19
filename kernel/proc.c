@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "schedtrace.h"
 
 struct cpu cpus[NCPU];
 
@@ -484,6 +485,7 @@ scheduler(void)
     // before jumping back to us.
     p->state = RUNNING;
     c->proc = p;
+    schedtrace_record(p->pid, p->queue, EV_RUN);
     swtch(&c->context, &p->context);
 
     // Don't re-enable interrupts on release.
@@ -514,8 +516,10 @@ tick_slice(void)
   p->ticks_used++;
   int slice = (p->queue == QHIGH) ? HIGH_SLICE : LOW_SLICE;
   if (p->ticks_used >= slice) {
-    if (p->queue == QHIGH)
+    if (p->queue == QHIGH) {
       p->queue = QLOW;
+      schedtrace_record(p->pid, p->queue, EV_DEMOTE);
+    }
     p->ticks_used = 0;
     expired = 1;
   }
@@ -619,6 +623,10 @@ sleep(void)
 
   acquire(&p->lock);
   if (p->chan != 0) {
+    // Assignment rule 4: blocking before the slice ends keeps the
+    // queue, and the process starts a fresh slice when it runs again.
+    p->ticks_used = 0;
+    schedtrace_record(p->pid, p->queue, EV_SLEEP);
     p->state = SLEEPING;
     sched();
   }
@@ -754,4 +762,27 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+// Return the queue (QHIGH or QLOW) of the process with this pid,
+// or -1 if pid is not positive or no such process exists.
+int
+kgetqueue(int pid)
+{
+  struct proc *p;
+  int q;
+
+  if (pid <= 0)
+    return -1;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED && p->pid == pid) {
+      q = p->queue;
+      release(&p->lock);
+      return q;
+    }
+    release(&p->lock);
+  }
+  return -1;
 }

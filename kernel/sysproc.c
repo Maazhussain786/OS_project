@@ -110,3 +110,36 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// getqueue(pid): queue of a process (0 = high, 1 = low), or -1.
+uint64
+sys_getqueue(void)
+{
+  int pid;
+
+  argint(0, &pid);
+  return kgetqueue(pid);
+}
+
+// schedtrace(on): 1 = clear and start recording,
+// 0 = stop recording (returns dropped-event count).
+uint64
+sys_schedtrace(void)
+{
+  int on;
+
+  argint(0, &on);
+  return schedtrace_control(on);
+}
+
+// getschedtrace(buf, max): copy recorded events to buf.
+uint64
+sys_getschedtrace(void)
+{
+  uint64 buf;
+  int max;
+
+  argaddr(0, &buf);
+  argint(1, &max);
+  return schedtrace_read(buf, max);
+}
