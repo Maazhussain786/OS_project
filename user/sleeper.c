@@ -39,7 +39,6 @@ main(int argc, char *argv[])
   int t1 = uptime();
   printf("sleeper pid %d: in HIGH for %d of %d rounds, ends in %s, "
          "%d ticks elapsed\n",
-         pid, high, rounds, getqueue(pid) == QHIGH ? "HIGH" : "LOW",
-         t1 - t0);
+         pid, high, rounds, getqueue(pid) == QHIGH ? "HIGH" : "LOW", t1 - t0);
   exit(0);
 }

@@ -14,8 +14,8 @@
 #define USERSTACK   1                 // user stack pages
 
 // Two-level queue scheduler (Module 10)
-#define QHIGH        0   // high-priority queue (new processes start here)
-#define QLOW         1   // low-priority queue
-#define HIGH_SLICE   2   // time slice (timer ticks) for the high queue
-#define LOW_SLICE    8   // time slice (timer ticks) for the low queue
-#define TRACE_SIZE   1024 // max events kept in the scheduling trace
+#define QHIGH      0    // high-priority queue (new processes start here)
+#define QLOW       1    // low-priority queue
+#define HIGH_SLICE 2    // time slice (timer ticks) for the high queue
+#define LOW_SLICE  8    // time slice (timer ticks) for the low queue
+#define TRACE_SIZE 1024 // max events kept in the scheduling trace

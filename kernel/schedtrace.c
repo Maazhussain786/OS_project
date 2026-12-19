@@ -18,9 +18,9 @@
 
 static struct spinlock tracelock;
 static struct schedevent tracebuf[TRACE_SIZE];
-static int tracecount;    // events stored in tracebuf
-static int tracedropped;  // events lost because tracebuf was full
-static int tracing;       // 1 while recording
+static int tracecount;   // events stored in tracebuf
+static int tracedropped; // events lost because tracebuf was full
+static int tracing;      // 1 while recording
 
 void
 schedtrace_init(void)
@@ -33,14 +33,14 @@ schedtrace_init(void)
 void
 schedtrace_record(int pid, int queue, int event)
 {
-  if (!tracing)  // cheap unlocked check; rechecked under the lock
+  if (!tracing) // cheap unlocked check; rechecked under the lock
     return;
 
   acquire(&tracelock);
   if (tracing) {
     if (tracecount < TRACE_SIZE) {
       struct schedevent *e = &tracebuf[tracecount++];
-      e->tick = ticks;  // read without tickslock: at worst off by one
+      e->tick = ticks; // read without tickslock: at worst off by one
       e->pid = pid;
       e->queue = queue;
       e->event = event;
@@ -97,9 +97,8 @@ schedtrace_read(uint64 dst, int max)
 
   // Recording is off, so tracebuf is not changing; copy without the
   // lock because copyout may need to allocate a page.
-  if (n > 0 &&
-      copyout(myproc()->pagetable, myproc()->sz, dst, (char *)tracebuf,
-              n * sizeof(struct schedevent)) < 0)
+  if (n > 0 && copyout(myproc()->pagetable, myproc()->sz, dst, (char *)tracebuf,
+                       n * sizeof(struct schedevent)) < 0)
     return -1;
   return n;
 }

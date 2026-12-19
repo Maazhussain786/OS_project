@@ -10,11 +10,11 @@
 #include "kernel/schedtrace.h"
 #include "user/user.h"
 
-#define NCPU_CHILD   2
-#define NCHILD       (NCPU_CHILD + 1)
-#define CPU_UNITS    100
+#define NCPU_CHILD    2
+#define NCHILD        (NCPU_CHILD + 1)
+#define CPU_UNITS     100
 #define SPIN_PER_UNIT 10000000
-#define SLEEP_ROUNDS 30
+#define SLEEP_ROUNDS  30
 
 static struct schedevent buf[TRACE_SIZE];
 
@@ -49,8 +49,10 @@ qname(int q)
 static char *
 evname(int e)
 {
-  return e == EV_RUN ? "RUN" : e == EV_DEMOTE ? "DEMOTE" :
-         e == EV_SLEEP ? "SLEEP" : "?";
+  return e == EV_RUN      ? "RUN"
+         : e == EV_DEMOTE ? "DEMOTE"
+         : e == EV_SLEEP  ? "SLEEP"
+                          : "?";
 }
 
 int
@@ -133,14 +135,14 @@ main(int argc, char *argv[])
       }
     }
 
-    printf("pid %d (%s): runs HIGH=%d LOW=%d, sleeps=%d, ", pids[i],
-           kind[i], run_high, run_low, sleeps);
+    printf("pid %d (%s): runs HIGH=%d LOW=%d, sleeps=%d, ", pids[i], kind[i],
+           run_high, run_low, sleeps);
     if (demote_at >= 0)
       printf("demoted at t=%d, ", demote_at);
     else
       printf("never demoted, ");
-    printf("active t=%d..%d, longest wait between runs=%d ticks\n",
-           first, last, max_gap);
+    printf("active t=%d..%d, longest wait between runs=%d ticks\n", first, last,
+           max_gap);
   }
   exit(0);
 }
