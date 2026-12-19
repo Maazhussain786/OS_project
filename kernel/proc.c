@@ -125,6 +125,10 @@ found:
   p->pid = allocpid();
   p->state = USED;
 
+  // Assignment rule 1: every new process starts in the high queue.
+  p->queue = QHIGH;
+  p->ticks_used = 0;
+
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
     freeproc(p);
@@ -418,10 +422,33 @@ kwait(uint64 addr)
   }
 }
 
-// Per-CPU process scheduler.
+// Round-robin cursors, one per queue: index of the slot after the
+// process last picked from that queue.
+static int rr_next[2];
+
+// Find a RUNNABLE process in queue q, scanning round-robin from
+// rr_next[q]. Returns with the chosen process's lock held, or 0.
+static struct proc *
+pick_from_queue(int q)
+{
+  for (int i = 0; i < NPROC; i++) {
+    int idx = (rr_next[q] + i) % NPROC;
+    struct proc *p = &proc[idx];
+    acquire(&p->lock);
+    if (p->state == RUNNABLE && p->queue == q) {
+      rr_next[q] = (idx + 1) % NPROC;
+      return p;
+    }
+    release(&p->lock);
+  }
+  return 0;
+}
+
+// Two-level queue scheduler.
 // Each CPU calls scheduler() after setting itself up.
 // Scheduler never returns.  It loops, doing:
-//  - choose a process to run.
+//  - pick a RUNNABLE process from the high queue (round-robin);
+//    only if the high queue is empty, pick from the low queue.
 //  - swtch to start running that process.
 //  - eventually that process transfers control
 //    via swtch back to the scheduler.
@@ -441,32 +468,59 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
-    for (p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
+    // Selection between queues: strict priority, high before low.
+    p = pick_from_queue(QHIGH);
+    if (p == 0)
+      p = pick_from_queue(QLOW);
 
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
-      }
-      release(&p->lock);
-    }
-    if (found == 0) {
+    if (p == 0) {
       // nothing to run; stop running on this core until an interrupt.
       asm volatile("wfi");
+      continue;
     }
+
+    // Switch to chosen process.  It is the process's job
+    // to release its lock and then reacquire it
+    // before jumping back to us.
+    p->state = RUNNING;
+    c->proc = p;
+    swtch(&c->context, &p->context);
+
+    // Don't re-enable interrupts on release.
+    mycpu()->intena = 0;
+
+    // Process is done running for now.
+    // It should have changed its p->state before coming back.
+    c->proc = 0;
+    release(&p->lock);
   }
+}
+
+// Called on every timer tick while process p is running.
+// Charges the tick to the current slice and returns 1 if the
+// slice is used up (the caller should then yield).
+// Assignment rule 2: a high-queue process that uses its whole
+// slice is demoted to the low queue. Low-queue processes stay low.
+int
+tick_slice(void)
+{
+  struct proc *p = myproc();
+  int expired = 0;
+
+  if (p == 0)
+    return 0;
+
+  acquire(&p->lock);
+  p->ticks_used++;
+  int slice = (p->queue == QHIGH) ? HIGH_SLICE : LOW_SLICE;
+  if (p->ticks_used >= slice) {
+    if (p->queue == QHIGH)
+      p->queue = QLOW;
+    p->ticks_used = 0;
+    expired = 1;
+  }
+  release(&p->lock);
+  return expired;
 }
 
 // Switch to scheduler.  Must hold only p->lock

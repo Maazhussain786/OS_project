@@ -82,7 +82,8 @@ usertrap(void)
     kexit(-1);
 
   // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2)
+  // (two-level scheduler: only once the time slice is used up)
+  if (which_dev == 2 && tick_slice())
     yield();
 
   prepare_return();
@@ -154,7 +155,7 @@ kerneltrap()
   }
 
   // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2 && myproc() != 0)
+  if (which_dev == 2 && myproc() != 0 && tick_slice())
     yield();
 
   // the yield() may have caused some traps to occur,
