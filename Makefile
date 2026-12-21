@@ -156,6 +156,8 @@ UPROGS=\
 	$U/_cpubound\
 	$U/_sleeper\
 	$U/_mixtest\
+	$U/_queuetest\
+	$U/_starve\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

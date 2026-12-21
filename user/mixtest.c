@@ -52,6 +52,7 @@ evname(int e)
   return e == EV_RUN      ? "RUN"
          : e == EV_DEMOTE ? "DEMOTE"
          : e == EV_SLEEP  ? "SLEEP"
+         : e == EV_BOOST  ? "BOOST"
                           : "?";
 }
 

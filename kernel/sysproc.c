@@ -143,3 +143,14 @@ sys_getschedtrace(void)
   argint(1, &max);
   return schedtrace_read(buf, max);
 }
+
+// setboost(n): n = ticks between priority boosts, 0 = boost off.
+// Returns 0, or -1 if n is negative or above BOOST_MAX.
+uint64
+sys_setboost(void)
+{
+  int n;
+
+  argint(0, &n);
+  return ksetboost(n);
+}

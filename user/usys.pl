@@ -46,3 +46,4 @@ entry("sync");
 entry("getqueue");
 entry("schedtrace");
 entry("getschedtrace");
+entry("setboost");

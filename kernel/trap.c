@@ -171,7 +171,11 @@ clockintr()
     acquire(&tickslock);
     ticks++;
     wakeup(&ticks);
+    uint now = ticks;
     release(&tickslock);
+
+    // Priority boost every boost_interval ticks (see proc.c).
+    boost_check(now);
   }
 
   // ask for the next timer interrupt. this also clears

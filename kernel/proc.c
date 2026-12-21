@@ -527,6 +527,52 @@ tick_slice(void)
   return expired;
 }
 
+// Priority boost (assignment rule 5).
+// Every boost_interval ticks, every low-queue process is moved back to
+// the high queue with a fresh slice. This puts a limit on how long a
+// low-queue process can be starved, and gives a process that turned
+// from CPU-bound into interactive a way back up.
+// boost_interval == 0 means the boost is off. Changed with setboost().
+volatile int boost_interval = BOOST_INTERVAL;
+
+static void
+boost_all(void)
+{
+  struct proc *p;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED && p->queue == QLOW) {
+      p->queue = QHIGH;
+      p->ticks_used = 0;
+      schedtrace_record(p->pid, p->queue, EV_BOOST);
+    }
+    release(&p->lock);
+  }
+}
+
+// Called from the timer interrupt of CPU 0 with the new tick count.
+// The caller must not hold tickslock or any p->lock.
+void
+boost_check(uint now)
+{
+  int n = boost_interval;
+
+  if (n > 0 && now % n == 0)
+    boost_all();
+}
+
+// Set the boost interval in ticks (0 = off).
+// Returns 0, or -1 if n is negative or above BOOST_MAX.
+int
+ksetboost(int n)
+{
+  if (n < 0 || n > BOOST_MAX)
+    return -1;
+  boost_interval = n;
+  return 0;
+}
+
 // Switch to scheduler.  Must hold only p->lock
 // and have changed proc->state. Saves and restores
 // intena because intena is a property of this

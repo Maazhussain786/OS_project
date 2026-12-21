@@ -24,3 +24,4 @@
 #define SYS_getqueue      23
 #define SYS_schedtrace    24
 #define SYS_getschedtrace 25
+#define SYS_setboost      26

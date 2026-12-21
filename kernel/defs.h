@@ -102,6 +102,8 @@ void            wakeup(void*);
 void            yield(void);
 int             tick_slice(void);
 int             kgetqueue(int);
+void            boost_check(uint);
+int             ksetboost(int);
 
 // schedtrace.c
 void            schedtrace_init(void);

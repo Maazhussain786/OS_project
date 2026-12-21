@@ -29,6 +29,7 @@ int sync(void);
 int getqueue(int);
 int schedtrace(int);
 int getschedtrace(struct schedevent *, int);
+int setboost(int);
 
 // ulib.c
 int stat(const char *, struct stat *);
